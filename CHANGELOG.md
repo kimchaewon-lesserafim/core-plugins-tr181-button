@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.0.2 - 2023-09-07(12:44:27 +0000)
+
+### Other
+
+- Make component available on gitlab.softathome.com
+
 ## Release v0.0.1 - 2023-06-05(11:34:03 +0000)
 
 ### Other
