@@ -1,0 +1,108 @@
+%define {
+    /**
+     * Buttons consists of button configurations.
+     * @version 1.0
+     */
+    object Buttons {
+        /**
+         * List of buttons.
+         * @version 1.0
+         */
+        %read-only object Button[] {
+            counted with ButtonNumberOfEntries;
+
+            /**
+             * Alias of a button.
+             * @version 1.0
+             */
+            %unique %key string Alias;
+
+            /**
+             * Indicates the status of the button
+             * Enumeration of: Idle, Error, Pushed
+             * Idle: the button is not pushed or a release occurred after a press.
+             * Error: the button is not mapped to a real hardware button.
+             * Pushed: the button is pressed.
+             * @version 1.0
+             */
+            %read-only string Status = "Idle" {
+                on action validate call check_enum
+                    ["Idle", "Error", "Pushed"];
+            }
+
+            /**
+             * Linux device path of the button.
+             * TODO on prplOS there is no file descriptor, but /etc/rc.button scripts are used.
+             * On SOP there are two other ways (GPIO Subsystem (1 fd) and Legacy system (each button an fd))
+             * @version 1.0
+             */
+            %read-only %protected string Device = "";
+
+            /**
+             * Minimum interval to push on the button.
+             * TODO What is the purpose of this field?
+             *      Do we need it?
+             * Default is 0.
+             * @version 1.0
+             */
+            %read-only uint32 MinInterval = 0;
+
+            /**
+             * Maximum interval to push on the button.
+             * TODO What is the purpose of this field?
+             *      Do we need it?
+             * Default is 0.
+             * @version 1.0
+             */
+            %read-only uint32 MaxInterval = 0;
+
+            /**
+             * Simulate a button event for this button for a given duration.
+             * If the duration is 0, the button stays in the Pushed state.
+             * For other durations, the button will switch back to Idle after the duration
+             * in ms. 
+             * If no duration is given, the default is 0.
+             */
+            int32 Push(%in uint32 duration);
+
+            /**
+             * Simulate a button release event for this button.
+             * This has only effect after a Push or when the Status is Pushed.
+             */
+            int32 Release();
+
+            /**
+            * Custom event based on the button event that occurred. This event
+            * also contains the button name, the new state of this button
+            * and the duration of the event.
+            *
+            * @version 1.0
+            */
+            event "ButtonEvent" {
+                 /**
+                  * Name of the button which is triggered.
+                  * cfr. Buttons.Button.{i}.Alias
+                  * @version 1.0
+                  */
+                 string Alias;
+                 /**
+                  * The new Status of this button.
+                  * cfr. Buttons.Button.{i}.Status
+                  * @version 1.0
+                  */
+                 string NewState;
+                 /**
+                  * The duration that the button was in the state in ms.
+                  * @version 1.0
+                  */
+                 uint64 Duration;
+             }
+        }
+    }
+}
+
+%populate {
+    on event "dm:object-changed" call tr181_button_status_changed
+        filter 'path matches "Buttons\.Button\.[0-9]+\.$" && 
+                contains("parameters.Status")';
+}
