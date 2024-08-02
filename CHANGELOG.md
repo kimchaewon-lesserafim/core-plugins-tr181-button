@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.2 - 2024-08-02(20:20:50 +0000)
+
+### Other
+
+- - [amx] Failing to restart processes with init scripts
+
 ## Release v0.1.1 - 2024-04-10(10:04:16 +0000)
 
 ### Changes
