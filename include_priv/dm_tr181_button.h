@@ -62,6 +62,8 @@ extern "C"
 
 #include "tr181_button.h"
 
+uint64_t ts_diff_ms(amxc_ts_t* ts1, amxc_ts_t* ts2);
+
 amxd_status_t _Push(amxd_object_t* button_object,
                     amxd_function_t* func,
                     amxc_var_t* args,

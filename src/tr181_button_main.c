@@ -60,9 +60,11 @@
 
 #include "tr181_button.h"
 #include "dm_tr181_button.h"
+#include "tr181_button_event.h"
 
 typedef struct _tr181_button {
     amxd_dm_t* dm;
+    amxo_parser_t* parser;
 } tr181_button_t;
 
 static tr181_button_t app;
@@ -71,6 +73,13 @@ amxd_dm_t* tr181_button_get_dm(void) {
     return app.dm;
 }
 
+amxc_var_t* get_config(void) {
+    amxc_var_t* config = NULL;
+    if(app.parser != NULL) {
+        config = &(app.parser->config);
+    }
+    return config;
+}
 void tr181_button_timer_release(amxp_timer_t* const timer,
                                 void* data) {
 
@@ -124,6 +133,8 @@ static int tr181_button_init_button(UNUSED amxd_object_t* templ,
     if((NULL != device) && (strcmp(device, "") == 0)) {
         tr181_button_update_status(instance,
                                    tr181_button_state_to_string(TR181_BUTTON_STATE_ERROR));
+    } else {
+      rv = tr181_button_add_input_event(device, instance);
     }
     rv = 0;
 
@@ -136,11 +147,19 @@ static int tr181_button_cleanup_button(UNUSED amxd_object_t* templ,
                                        amxd_object_t* instance,
                                        UNUSED void* priv) {
     button_state_t* button_state = (button_state_t*) instance->priv;
+    char *device = amxd_object_get_value(cstring_t, instance, "Device", NULL);
     if(NULL != button_state) {
+        if ((NULL != device) && (strcmp(device, "") != 0)) {
+          tr181_button_remove_input_event(device);
+        }
         amxp_timer_delete(&button_state->timer);
         free(button_state->previous_time);
         free(button_state);
         instance->priv = NULL;
+    }
+    if(device)
+    {
+        free(device);
     }
 
     return 0;
@@ -172,10 +191,12 @@ int _tr181_button_main(int reason,
 
     switch(reason) {
     case 0:     // START
+        app.parser = parser;
         retval = tr181_button_init(dm);
         break;
     case 1:     // STOP
         retval = tr181_button_clean(dm);
+        app.parser = NULL;
         break;
     }
 

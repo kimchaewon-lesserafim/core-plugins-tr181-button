@@ -76,7 +76,7 @@ const char* tr181_button_state_to_string(tr181_button_state_t state) {
 }
 #undef X
 
-static uint64_t ts_diff_ms(amxc_ts_t* ts1, amxc_ts_t* ts2) {
+uint64_t ts_diff_ms(amxc_ts_t* ts1, amxc_ts_t* ts2) {
     return ((ts1->sec + ts1->nsec / 1000000000.0) - (ts2->sec + ts2->nsec / 1000000000.0)) * 1000.0;
 }
 

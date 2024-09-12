@@ -1,11 +1,34 @@
 %populate {
     object Buttons {
         object Button {
-            instance add("wps") {
-                parameter Device = "/dev/button_wlan_pairing";
+            instance add("reset_click") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000;
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.reboot.";
             }
+            instance add("reset_press") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000; 
+            }
+            instance add("reset_long_press") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000; 
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.reset.";
+            }
+        }
+        object'${prefix_}Actions'{
+            instance add("reboot") {
+                 parameter Object = "Device.Reboot";
+                 parameter Method = "Call";
+            }
+        }
+        object '${prefix_}Actions'{
             instance add("reset") {
-                parameter Device = "/dev/button_reset";
+                 parameter Object = "Device.FactoryReset";
+                 parameter Method = "Call";
             }
         }
     }
