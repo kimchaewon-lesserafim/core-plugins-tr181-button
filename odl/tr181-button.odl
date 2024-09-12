@@ -76,6 +76,7 @@
     trace-zones = {
          "tr181button" = 200
     }; 
+    prefix_ = "X_PRPL_";
 
 }
 

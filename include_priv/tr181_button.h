@@ -91,6 +91,7 @@ typedef struct _button_state {
 } button_state_t;
 
 amxd_dm_t* PRIVATE tr181_button_get_dm(void);
+amxc_var_t* get_config(void);
 const char* tr181_button_state_to_string(tr181_button_state_t state);
 void tr181_button_timer_release(amxp_timer_t* const timer, void* data);
 void _tr181_button_status_changed(const char* const event_name,

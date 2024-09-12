@@ -1,0 +1,96 @@
+include "./tr181-button_definition.odl";
+
+%populate {
+    object Buttons {
+        object Button {
+            instance add("reset_click") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000;
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.reset_click_test_set.";
+            }
+            instance add("reset_press") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000; 
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.reset_press_test_set.";
+            }
+            instance add("reset_long_press") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000; 
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.reset_long_press_test_set.";
+            }
+            instance add("test_set") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000; 
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.reset_long_press_test_set.";
+            }
+            instance add("test_set2") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000; 
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.reset_long_press_test_set.";
+            }
+            instance add("wps_click") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000;
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.wps_click_test_call.";
+            }
+            instance add("wps_press") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000; 
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.wps_press_mult_test_set.";
+            }
+            instance add("wifi_click") {
+                parameter Device = "/dev/input/event0";
+                parameter MinInterval = 1000; 
+                parameter MaxInterval = 5000;
+                parameter '${prefix_}ActionReference' = "Buttons.${prefix_}Actions.wifi_click_mult_test_call.";
+            }
+        }
+        object'${prefix_}Actions'{
+            instance add("reset_click_test_set") {
+                 parameter Method = "Set";
+                 parameter Object = "Buttons.Button.test_set.";
+                 parameter Parameter = "{\"MinInterval\":1234,\"Device\":\"reset_click_test_set\"}";
+            }
+        }
+        object'${prefix_}Actions'{
+            instance add("reset_press_test_set") {
+                 parameter Method = "Set";
+                 parameter Object = "Buttons.Button.test_set.";
+                 parameter Parameter = "{\"MinInterval\":2222,\"Device\":\"reset_press_test_set\"}";
+            }
+        }
+        object'${prefix_}Actions'{
+            instance add("wps_press_mult_test_set") {
+                 parameter Method = "Set";
+                 parameter Object = "Buttons.Button.test_set.;Buttons.Button.test_set2.";
+                 parameter Parameter = "{\"MinInterval\":1111,\"Device\":\"reset_press_mult_test_set\"};{\"MinInterval\":2222,\"Device\":\"reset_press_mult_test_set2\"}";
+            }
+        }
+        object'${prefix_}Actions'{
+            instance add("reset_long_press_test_set") {
+                 parameter Method = "Set";
+                 parameter Object = "Buttons.Button.test_set.";
+                 parameter Parameter = "{\"MinInterval\":3333,\"Device\":\"reset_long_press_test_set\"}";
+            }
+        }
+        object'${prefix_}Actions'{
+            instance add("wps_click_test_call") {
+                 parameter Method = "Call";
+                 parameter Object = "Buttons.TestCall";
+                 parameter Parameter = "{\"arg1\":1234,\"arg2\":\"arg2_value\"}";
+            }
+            instance add("wifi_click_mult_test_call") {
+                 parameter Method = "Call";
+                 parameter Object = "Buttons.TestCall;Buttons.TestCall2";
+                 parameter Parameter = "{\"arg1\":1234,\"arg2\":\"arg2_value\"};{\"arg1\":5678,\"arg2\":\"arg2_value2\"}";
+            }
+        }
+    }
+}

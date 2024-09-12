@@ -4,6 +4,66 @@
      * @version 1.0
      */
     object Buttons {
+	
+	     object '${prefix_}Actions'[]{
+                counted with '${prefix_}ActiontNumberOfEntries';
+
+                %unique %key string Alias {
+                  on action validate call check_maximum_length 64;
+                }
+                /*
+                'Object' is a list, with each element in the list separated by a semicolon.
+                'Parameter'  is used to store a JSON string. and the 'Object' will use this parameter
+                
+                if the method is 'Call'
+                    'Call' is used to call a function, such as Device.Reboot(), Device.Factory()
+                    For example:
+                    if you want to set WAN Mode and Reset the WAN and InstallDu when click the Rest button
+                    1. Add Object as below
+
+                    object ${prefix_}Actions{
+                        instance add("test_call") {
+                             parameter Object = "WANManager.setWANMode;WANManager.Reset;SoftwareModules.InstallDU";
+                             parameter Method = "Call";
+                             parameter Parameter = "{\"Autosensing\":0,\"WANMode\":\"GPON_PPP6\"};;{\"UUID\": \"1713d242-80ba-55b4-a115-07bbb1d318ab\",\"ExecutionEnvRef\": \"generic\",\"URL\": \"docker://registry-1.docker.io/lipling/prpl-lcm-web-python:latest\",\"NetworkConfig\": {\"PortForward\": [{\"Interface\": \"Lan\",\"ExternalPort\": 800,\"InternalPort\": 6060,\"Protocol\": \"TCP\"}]}} ";
+                        }
+                    2.Binding action to reset Button
+                     Buttons.Button.reset_click.${prefix_}ActionReference="Buttons.${prefix_}Actions.test_call."
+
+                If the Method is 'Set' 
+                    'Set 'is used to set the Datamodel 
+
+                    For example:
+                    if you want to set the below parameters  when you click the reset button
+
+                    Device.WiFi.AccessPoint.1.Enable=1 
+                    Device.WiFi.AccessPoint.RadioReference=WiFi.Radio.Wl1 
+                    Device.Users.User.9.Enable=0
+                    Device.Users.User.Password=abcdefg
+                    Device.Users.User.Shell=Users.SupportedShell.1
+
+                    1. Add Object as below
+                    object ${prefix_}Actions{
+                         instance add("test_set") {
+                         parameter Method = "Set";
+                         parameter Object = "Device.WiFi.AccessPoint.1.;Device.Users.User.9.";
+                         parameter Parameter = "{\"Enable\":0,\"RadioReference\":\"WiFi.Radio.Wl1\"};{\"Enable\":0, \"Password\":\"abcdefg\",\"Shell\":\"Users.SupportedShell.1\"}";
+                         }
+                     }
+                    2.Binding action to reset Button
+                     Buttons.Button.reset_click.${prefix_}ActionReference="Buttons.${prefix_}Actions.test_set."
+                 * */
+
+                %persistent string Object = "";
+                
+                %persistent string Parameter = "";
+
+                %persistent string Method {
+                  on action validate call check_enum ["Call","Set"];
+                  default "Call";
+                }
+
+            }
         /**
          * List of buttons.
          * @version 1.0
@@ -38,6 +98,10 @@
              */
             %read-only %protected string Device = "";
 
+                /* click   < MinInterval  
+                   MinInterval < press  <   MaxInterval
+                   MaxInterval < long press
+                 */
             /**
              * Minimum interval to push on the button.
              * TODO What is the purpose of this field?
@@ -56,6 +120,7 @@
              */
             %read-only uint32 MaxInterval = 0;
 
+            string '${prefix_}ActionReference' = "" ;
             /**
              * Simulate a button event for this button for a given duration.
              * If the duration is 0, the button stays in the Pushed state.
@@ -102,7 +167,9 @@
 }
 
 %populate {
+/*
     on event "dm:object-changed" call tr181_button_status_changed
         filter 'path matches "Buttons\.Button\.[0-9]+\.$" && 
                 contains("parameters.Status")';
+*/
 }
