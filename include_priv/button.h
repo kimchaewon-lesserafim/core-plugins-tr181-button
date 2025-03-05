@@ -52,35 +52,96 @@
 **
 ****************************************************************************/
 
-#if !defined(__DM_TR181_BUTTON_H__)
-#define __DM_TR181_BUTTON_H__
+#if !defined(__TR181_BUTTON_H__)
+#define __TR181_BUTTON_H__
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#include "tr181_button.h"
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <errno.h>
 
-amxd_status_t _Push(amxd_object_t* button_object,
-                    amxd_function_t* func,
-                    amxc_var_t* args,
-                    amxc_var_t* ret);
+#include <linux/input.h>
+#include <linux/input-event-codes.h>
 
-amxd_status_t _Release(amxd_object_t* button_object,
-                       amxd_function_t* func,
-                       amxc_var_t* args,
-                       amxc_var_t* ret);
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxd/amxd_transaction.h>
+#include <amxd/amxd_object_event.h>
+#include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
-int _tr181_button_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-amxd_status_t tr181_button_update_status(amxd_object_t* object, const char* status);
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
-void tr181_button_emit_button_event(const char* button_alias,
-                                    const char* button_state,
-                                    uint64_t duration);
+#define ME "button"
+
+#define BUTTON_TR181_PATH "Buttons.Button"
+
+typedef enum {
+    BUTTON_RELEASED,
+    BUTTON_PUSHED,
+    BUTTON_ERROR,
+} button_status_t;
+
+typedef enum {
+    BUTTON_EVENT_TYPE_PRESSED,
+    BUTTON_EVENT_TYPE_RELEASED,
+    BUTTON_EVENT_TYPE_TIMEOUT,
+} event_type_t;
+
+typedef enum {
+    BUTTON_ACTION_METHOD_SET,
+    BUTTON_ACTION_METHOD_EXEC,
+} action_method_t;
+
+typedef struct {
+    amxc_llist_t* llist_event;
+    unsigned short key_code;
+    button_status_t status;
+} button_instance_t;
+
+typedef struct {
+    uint32_t index;
+    bool enabled;
+    uint32_t min;
+    uint32_t max;
+    uint32_t timeout;
+    event_type_t type;
+    char* obj_path;
+    amxc_llist_it_t ll_it;
+    amxp_timer_t* timer;
+    amxc_ts_t ts_pushed;
+} button_event_t;
+
+// Button event timeout timer callbacks
+void button_event_timeout_trigger(amxp_timer_t* timer, void* priv);
+// Initialisation
+void button_event_init(button_event_t* event_info, amxd_object_t* event_instance);
+int button_device_init(amxd_object_t* button_instance);
+int button_init_all(void);
+// Cleaning used memory
+void button_event_clean(amxc_llist_it_t* it);
+int button_device_clean(amxd_object_t* button_instance);
+int button_deinit_all(void);
+// Button utility functions
+void button_set_status(amxd_object_t* button_instance, button_status_t status);
+void button_read_handler(int fd, UNUSED void* priv);
+int button_input_event(amxd_object_t* button_instance, button_status_t status, amxc_ts_t ts);
+void button_event_trigger(button_event_t* event_info, button_status_t status, amxc_ts_t ts);
+void button_action_trigger(amxd_object_t* action_instance);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // __DM_TR181_BUTTON_H__
+#endif // __TR181_BUTTON_H__

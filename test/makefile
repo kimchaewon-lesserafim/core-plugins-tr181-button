@@ -1,6 +1,6 @@
 PKG_CONFIG_LIBDIR := /usr/lib/pkgconfig:/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig:$(PKG_CONFIG_LIBDIR)
 MACHINE = $(shell $(CC) -dumpmachine)
-SUBDIRS := $(wildcard tr181_button_*)
+SUBDIRS := $(wildcard tr181-button_*)
 OBJDIR = ../output/$(MACHINE)/coverage
 COVERREPORT = report
 
@@ -15,7 +15,7 @@ clean:
 
 coverage: $(OBJDIR)/$(COVERREPORT)/
 	@cd $(OBJDIR) && \
-	for i in $$(find . -type f -iname "*.o" ! -iname "lex.*.o" ! -name "*.tab.o"); do \
+	for i in $$(find . -type f -iname "*.o"); do \
 		gcov -c -b -f --long-file-names --preserve-paths $$i > /dev/null; \
     done
 	@cd $(OBJDIR) && for i in $$(find . -name "*.h.gcov"); do rm $$i > /dev/null; done

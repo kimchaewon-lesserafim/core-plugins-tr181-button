@@ -52,53 +52,60 @@
 **
 ****************************************************************************/
 
-#if !defined(__TR181_BUTTON_H__)
-#define __TR181_BUTTON_H__
+#include "button.h"
+#include "dm_button.h"
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+static void button_action_handle(action_method_t method_type, const char* action_object, const char* message) {
+    amxb_bus_ctx_t* ctx = NULL;
+    amxc_var_t json_message;
+    amxc_var_t* method = NULL;
+    amxc_var_t* args = NULL;
 
-#include <stdint.h>
+    amxc_var_init(&json_message);
 
-#include <amxc/amxc.h>
-#include <amxc/amxc_macros.h>
-#include <amxp/amxp.h>
-#include <amxd/amxd_dm.h>
-#include <amxd/amxd_object.h>
-#include <amxd/amxd_transaction.h>
-#include <amxd/amxd_object_event.h>
-#include <amxo/amxo.h>
+    ctx = amxb_be_who_has(action_object);
+    when_null_trace(ctx, exit, ERROR, "Can not get bus ctx for [%s]", action_object);
+    when_null_trace(message, exit, ERROR, "Invalid message");
 
-#define ME "tr181button"
+    amxc_var_set(jstring_t, &json_message, message);
+    amxc_var_cast(&json_message, AMXC_VAR_ID_HTABLE);
 
-/* states */
-#define BUTTON_STATE_TABLE \
-    X(TR181_BUTTON_STATE_IDLE, "Idle") \
-    X(TR181_BUTTON_STATE_PUSHED, "Pushed") \
-    X(TR181_BUTTON_STATE_ERROR, "Error")
+    if(method_type == BUTTON_ACTION_METHOD_SET) {
+        args = amxc_var_take_key(&json_message, "parameters");
+        when_null_trace(args, exit, ERROR, "Invalid parameters");
+        when_true_trace(amxb_set(ctx, action_object, args, NULL, 5), exit, ERROR, "Action trigger is Fail");
+    } else {
+        method = amxc_var_take_key(&json_message, "method");
+        args = amxc_var_take_key(&json_message, "args");
+        when_null_trace(method, exit, ERROR, "Invalid method");
+        when_true_trace(amxb_call(ctx, action_object, GET_CHAR(method, NULL), args, NULL, 5), exit, ERROR, "Action trigger is Fail");
+    }
 
-#define X(a, ...) a,
-typedef enum {
-    BUTTON_STATE_TABLE
-} tr181_button_state_t;
-#undef X
-
-typedef struct _button_state {
-    amxc_ts_t* previous_time;
-    amxp_timer_t* timer;
-} button_state_t;
-
-amxd_dm_t* PRIVATE tr181_button_get_dm(void);
-const char* tr181_button_state_to_string(tr181_button_state_t state);
-void tr181_button_timer_release(amxp_timer_t* const timer, void* data);
-void _tr181_button_status_changed(const char* const event_name,
-                                  const amxc_var_t* const event_data,
-                                  void* const priv);
-
-#ifdef __cplusplus
+exit:
+    if(method != NULL) {
+        amxc_var_delete(&method);
+    }
+    if(args != NULL) {
+        amxc_var_delete(&args);
+    }
+    amxc_var_clean(&json_message);
+    return;
 }
-#endif
 
-#endif // __TR181_BUTTON_H__
+void button_action_trigger(amxd_object_t* action_instance) {
+    amxc_var_t params;
+    amxc_var_init(&params);
+
+    when_null(action_instance, exit);
+    SAH_TRACEZ_INFO(ME, "Triger action [%s]", amxd_object_get_name(action_instance, AMXD_OBJECT_NAMED));
+    amxd_object_get_params(action_instance, &params, amxd_dm_access_protected);
+
+    if(strcmp("Set", GET_CHAR(&params, "Method")) == 0) {
+        button_action_handle(BUTTON_ACTION_METHOD_SET, GET_CHAR(&params, "Object"), GET_CHAR(&params, "Message"));
+    } else if(strcmp("Exec", GET_CHAR(&params, "Method")) == 0) {
+        button_action_handle(BUTTON_ACTION_METHOD_EXEC, GET_CHAR(&params, "Object"), GET_CHAR(&params, "Message"));
+    }
+
+exit:
+    amxc_var_clean(&params);
+}

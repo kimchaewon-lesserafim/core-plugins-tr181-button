@@ -1,0 +1,85 @@
+%populate {
+    object Buttons.Button {
+        instance add(0, "Reset") {
+            parameter Name = "reset";
+            parameter Device = "/dev/input/event0";
+        }
+        instance add(0, "WPS") {
+            parameter Name = "wps";
+            parameter Device = "/dev/input/event0";
+        }
+    }
+
+    object Buttons.Action{
+        instance add(0, "Reboot") {
+            parameter Name = "reboot";
+            parameter Object = "Device";
+            parameter Method = "Exec";
+            parameter Message = "{\"method\":\"Reboot\"}";
+        }
+        instance add(0, "FactoryReset") {
+            parameter Name = "factory_reset";
+            parameter Object = "Device";
+            parameter Method = "Exec";
+            parameter Message = "{\"method\":\"FactoryReset\"}";
+        }
+        instance add(0, "WLAN1WPSPBC") {
+            parameter Name = "initiate_wps_pbc";
+            parameter Object = "Device.WiFi.AccessPoint.1.WPS";
+            parameter Method = "Exec";
+            parameter Message = "{\"method\":\"InitiateWPSPBC\"}";
+        }
+        instance add(0, "WLAN2WPSPBC") {
+            parameter Name = "initiate_wps_pbc";
+            parameter Object = "Device.WiFi.AccessPoint.2.WPS";
+            parameter Method = "Exec";
+            parameter Message = "{\"method\":\"InitiateWPSPBC\"}";
+        }
+        instance add(0, "WLAN3WPSPBC") {
+            parameter Name = "initiate_wps_pbc";
+            parameter Object = "Device.WiFi.AccessPoint.3.WPS";
+            parameter Method = "Exec";
+            parameter Message = "{\"method\":\"InitiateWPSPBC\"}";
+        }
+    }
+
+    object Buttons.Button.Reset.Event {
+        instance add(0, "Press") {
+            parameter Enable = true;
+            parameter Name = "reset_press";
+            parameter Type = "Pressed";
+            parameter ActionsReference = "";
+        }
+        instance add(0, "Release") {
+            parameter Enable = true;
+            parameter Name = "reset_release";
+            parameter Type = "Released";
+            parameter Min = 1000;
+            parameter Max = 5000;
+            parameter ActionsReference = "Buttons.Action.Reboot";
+        }
+        instance add(0, "Timeout") {
+            parameter Enable = true;
+            parameter Name = "reset_timeout";
+            parameter Type = "Timeout";
+            parameter Timeout = 5000;
+            parameter ActionsReference = "Buttons.Action.FactoryReset";
+        }
+    }
+
+    object Buttons.Button.WPS.Event {
+        instance add(0, "Press") {
+            parameter Enable = true;
+            parameter Name = "wps_click";
+            parameter Type = "Pressed";
+            parameter ActionsReference = "";
+        }
+        instance add(0, "Timeout") {
+            parameter Enable = true;
+            parameter Name = "wps_timeout";
+            parameter Type = "Timeout";
+            parameter Timeout = 500;
+            parameter ActionsReference = "Buttons.Action.WLAN1WPSPBC, Buttons.Action.WLAN2WPSPBC, Buttons.Action.WLAN3WPSPBC";
+        }
+    }
+}

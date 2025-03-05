@@ -52,44 +52,86 @@
 **
 ****************************************************************************/
 
-#include <stdlib.h>
-#include <string.h>
-#include <strings.h>
-#include <stdio.h>
+#include "button.h"
+#include "dm_button.h"
 
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
+typedef struct _tr181_button {
+    amxd_dm_t* dm;
+    amxo_parser_t* parser;
+} tr181_button_t;
 
-#include "dm_tr181_button.h"
+static tr181_button_t app;
 
-amxd_status_t tr181_button_update_status(amxd_object_t* object, const char* status) {
-    amxd_trans_t transaction;
-    int retval = amxd_status_unknown_error;
-    char* current_status = NULL;
-    when_null(object, exit);
-    current_status = amxd_object_get_value(cstring_t, object, "Status", NULL);
-    SAH_TRACEZ_INFO(ME, "tr181_button_update_status: %s to %s", current_status, status);
+amxd_dm_t* button_get_dm(void) {
+    return app.dm;
+}
 
-    if(strcmp(current_status, status) == 0) {
-        SAH_TRACEZ_INFO(ME, "Already in state '%s'", status);
-        goto exit;
-    }
+amxo_parser_t* button_get_parser(void) {
+    return app.parser;
+}
 
-    amxd_trans_init(&transaction);
-    amxd_trans_set_attr(&transaction, amxd_tattr_change_ro, true);
-    amxd_trans_select_object(&transaction, object);
+amxc_var_t* button_get_config(void) {
+    amxo_parser_t* parser = button_get_parser();
+    return parser != NULL ? &(parser->config) : NULL;
+}
 
-    amxd_trans_set_value(cstring_t, &transaction, "Status", status);
+amxd_object_t* button_get_object(const char* path) {
+    amxd_object_t* object = NULL;
 
-    retval = amxd_trans_apply(&transaction, tr181_button_get_dm());
-
-    if(retval != amxd_status_ok) {
-        SAH_TRACEZ_ERROR(ME, "tr181_button_update_status: transaction failed with error code %d", retval);
-    }
-
-    amxd_trans_clean(&transaction);
-
+    when_str_empty(path, exit);
+    object = amxd_dm_findf(button_get_dm(), "%s", path);
 exit:
-    free(current_status);
+    return object;
+}
+
+const char* button_get_gpio_keys_path(void) {
+    amxc_var_t* setting = amxo_parser_get_config(button_get_parser(), "button_dts_gpio_keys_path");
+    return amxc_var_constcast(cstring_t, setting);
+}
+
+int button_deinit_all(void) {
+    int retval = 0;
+    SAH_TRACEZ_INFO(ME, "Stopping Button devices");
+    amxd_object_for_each(instance, it, button_get_object(BUTTON_TR181_PATH)) {
+        retval |= button_device_clean(amxc_llist_it_get_data(it, amxd_object_t, it));
+    }
+    return retval;
+}
+
+int button_init_all(void) {
+    int retval = 0;
+    SAH_TRACEZ_INFO(ME, "Initializing Button devices");
+    amxd_object_for_each(instance, it, button_get_object(BUTTON_TR181_PATH)) {
+        retval |= button_device_init(amxc_llist_it_get_data(it, amxd_object_t, it));
+    }
+    return retval;
+}
+
+static int button_init(amxd_dm_t* dm, amxo_parser_t* parser) {
+    app.dm = dm;
+    app.parser = parser;
+    return 0;
+}
+
+static int button_cleanup(void) {
+    int retval = button_deinit_all();
+    app.dm = NULL;
+    app.parser = NULL;
+    return retval;
+}
+
+int _button_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser) {
+    int retval = 0;
+
+    switch(reason) {
+    case AMXO_START:
+        SAH_TRACEZ_NOTICE(ME, "Starting tr181-button plugin");
+        retval = button_init(dm, parser);
+        break;
+    case AMXO_STOP:
+        SAH_TRACEZ_NOTICE(ME, "Stopping tr181-button plugin");
+        retval = button_cleanup();
+        break;
+    }
     return retval;
 }

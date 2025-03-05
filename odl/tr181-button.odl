@@ -57,33 +57,48 @@
 ** POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
+#include "mod_sahtrace.odl";
 #include "global_amxb_timeouts.odl";
 
 %config {
     name = "tr181-button";
+    storage-type = "odl";
+    storage-path = "${rw_data_path}/${name}";
 
     // main files
     definition_file = "${name}_definition.odl";
-    defaults_file = "${name}_defaults.odl";
+    button_dts_gpio_keys_path = "/sys/firmware/devicetree/base/gpio-keys";
+
+    odl = {
+        dm-load = true,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 1000,
+        dm-defaults = "defaults.d/",
+        directory = "${storage-path}/odl"
+    };
 
     // Other options
     // SAHTRACE
     sahtrace = {
         type = "syslog",
-        level = 200
+        level = "${default_log_level}"
     };
 
     trace-zones = {
-         "tr181button" = 200
-    }; 
+         "button" = "${default_trace_zone_level}"
+    };
 
 }
 
 import "${name}.so" as "${name}";
 
 include "${definition_file}";
-include "${defaults_file}";
 
 %define {
-    entry-point tr181-button.tr181_button_main;
+    entry-point tr181-button.button_main;
+}
+
+%populate{
+    on event "app:start" call button_app_start;
 }

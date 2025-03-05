@@ -1,0 +1,19 @@
+%populate {
+    object Buttons.Button {
+        instance add(0, "Reset") {
+            parameter Name = "reset";
+            parameter Device = "/dev/input/event0";
+        }
+    }
+    object Buttons.Button.Reset.Event {
+        instance add(0, "Press") {
+            parameter Name = "reset_press";
+            parameter Enable = false;
+            parameter Min = 0;
+            parameter Max = 0;
+            parameter Timeout = 0;
+            parameter Type = "Pressed";
+        }
+    }
+}
+
