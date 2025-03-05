@@ -1,0 +1,115 @@
+name: tr181-button
+short_description: "Implementation of Device.X_PRPLWARE-COM_Buttons object of the TR-181 datamodel"
+long_description: ""
+
+type: plugin
+category: amx
+
+urls:
+  opensource: "https://gitlab.com/prpl-foundation/components/core/plugins/tr181-button"
+
+licenses:
+- name: "BSD-2-Clause-Patent"
+  holder: "SoftAtHome"
+
+configs:
+  CONFIG_SAH_AMX_TR181_BUTTON:
+    super: True
+    default: y
+    type: bool
+    description: "TR-181 Device.X_PRPLWARE-COM_Buttons datamodel implementation"
+  CONFIG_SAH_AMX_TR181_BUTTON_RUN_AS_USER:
+    depends: CONFIG_SAH_AMX_TR181_BUTTON
+    default: "tr181_app"
+    type: string
+    description: "User will be used for the tr181-button plugin"
+  CONFIG_SAH_AMX_TR181_BUTTON_RUN_AS_GROUP:
+    depends: CONFIG_SAH_AMX_TR181_BUTTON
+    default: "tr181_app"
+    type: string
+    description: "Group will be used for the tr181-button plugin"
+
+makefiles:
+  compile:
+    - directory: "src"
+    - directory: "odl"
+  clean:
+    - directory: "src"
+    - directory: "odl"
+
+  test:
+    - directory: "test"
+      target: "run"
+    - directory: "test"
+      target: "coverage"
+
+doc:
+  parser: "amx"
+  odl:
+    - "odl/tr181-button_definition.odl"
+
+artifacts:
+- source: "odl/tr181-button.odl"
+  destination: "/etc/amx/$(COMPONENT)/tr181-button.odl"
+  permissions: "0644"
+- source: "odl/tr181-button_definition.odl"
+  destination: "/etc/amx/$(COMPONENT)/tr181-button_definition.odl"
+  permissions: "0644"
+- source: "odl/tr181-button_mapping.odl"
+  destination: "/etc/amx/tr181-device/extensions/01_device-button_mapping.odl"
+  permissions: "0644"
+- source: "odl/tr181-button_caps.odl"
+  destination: "/etc/amx/$(COMPONENT)/tr181-button_caps.odl"
+  permissions: "0644"
+- source: "odl/defaults.d/*.odl"
+  destination: "/etc/amx/$(COMPONENT)/defaults.d/"
+  permissions: "0644"
+- source: "/usr/bin/amxrt"
+  destination: "$(BINDIR)/$(COMPONENT)"
+  symbolic: "True"
+- source: "output/$(MACHINE)/$(COMPONENT).so"
+  destination: "/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so"
+  permissions: "0644"
+  version: False
+- source: "scripts/$(COMPONENT).sh"
+  destination: "$(INITDIR)/$(COMPONENT)"
+  permissions: "0755"
+  procmon: True
+  debug:
+    order: 40
+  init:
+    start: 40
+    stop: 60
+  backup:
+    order: 40
+
+dependencies:
+  compile:
+  - name: "libamxc"
+    min: "*"
+  - name: "libamxj"
+    min: "*"
+  - name: "libamxp"
+    min: "*"
+  - name: "libamxd"
+    min: "*"
+  - name: "libamxb"
+    min: "*"
+  - name: "libamxo"
+    min: "*"
+  - name: "libamxm"
+    min: "*"
+  - name: "libsahtrace"
+    min: "*"
+  runtime:
+  - name: "amxrt"
+  - name: "libamxc"
+  - name: "libamxj"
+  - name: "libamxp"
+  - name: "libamxd"
+  - name: "libamxb"
+  - name: "libamxo"
+  - name: "libamxm"
+  - name: "libsahtrace"
+  - name: "kmod-input-evdev"
+  - name: "kmod-input-gpio-keys"

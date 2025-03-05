@@ -51,98 +51,34 @@
 ** USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 **
 ****************************************************************************/
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
-#include <debug/sahtrace.h>
-#include <debug/sahtrace_macros.h>
-
-#include "tr181_button.h"
-#include "dm_tr181_button.h"
-
-static bool has_valid_device(amxd_object_t* button_object) {
-    char* device = NULL;
-    bool retval = false;
-
-    when_null(button_object, exit);
-    device = amxd_object_get_value(cstring_t, button_object, "Device", NULL);
-    when_null(device, exit);
-    // Error: not mapped to real HW button, what about a dummy button?
-    retval = strcmp(device, "") != 0;
-
-exit:
-    free(device);
-    return retval;
-}
+#include "button.h"
+#include "dm_button.h"
 
 amxd_status_t _Push(amxd_object_t* button_object,
                     UNUSED amxd_function_t* func,
-                    amxc_var_t* args,
+                    UNUSED amxc_var_t* args,
                     amxc_var_t* ret) {
+    int retval = 1;
+    amxc_ts_t now;
 
-    uint32_t duration = GET_UINT32(args, "duration");
-    button_state_t* button_state = NULL;
-    amxd_status_t retval = amxd_status_unknown_error;
+    amxc_ts_now(&now);
+    retval = button_input_event(button_object, BUTTON_PUSHED, now);
     amxc_var_init(ret);
-    amxc_var_set(int32_t, ret, 1);
-
-    when_null(button_object, exit);
-
-    if(!has_valid_device(button_object)) {
-        SAH_TRACEZ_ERROR(ME, "Ignoring button event: No real hardware button mapped!");
-        tr181_button_update_status(button_object,
-                                   tr181_button_state_to_string(TR181_BUTTON_STATE_ERROR));
-        goto exit;
-    }
-
-    button_state = (button_state_t*) button_object->priv;
-    when_null(button_state, exit);
-
-    retval = tr181_button_update_status(button_object,
-                                        tr181_button_state_to_string(TR181_BUTTON_STATE_PUSHED));
     amxc_var_set(int32_t, ret, retval);
-
-    if((retval == amxd_status_ok) && (duration > 0)) {
-        if(amxp_timer_get_state(button_state->timer) == amxp_timer_running) {
-            amxp_timer_stop(button_state->timer);
-        }
-        // Do a release after duration ms
-        amxp_timer_start(button_state->timer, duration);
-    }
-
-exit:
     return retval;
 }
 
 amxd_status_t _Release(amxd_object_t* button_object,
                        UNUSED amxd_function_t* func,
                        UNUSED amxc_var_t* args,
-                       amxc_var_t* ret) {
+                       UNUSED amxc_var_t* ret) {
+    int retval = 1;
+    amxc_ts_t now;
 
-    button_state_t* button_state = NULL;
-    amxd_status_t retval = amxd_status_unknown_error;
+    amxc_ts_now(&now);
+    retval = button_input_event(button_object, BUTTON_RELEASED, now);
     amxc_var_init(ret);
-    amxc_var_set(int32_t, ret, 1);
-
-    when_null(button_object, exit);
-
-    if(!has_valid_device(button_object)) {
-        SAH_TRACEZ_ERROR(ME, "Ignoring button event: No real hardware button mapped!");
-        tr181_button_update_status(button_object,
-                                   tr181_button_state_to_string(TR181_BUTTON_STATE_ERROR));
-        goto exit;
-    }
-
-    button_state = (button_state_t*) button_object->priv;
-    when_null(button_object, exit);
-
-    amxp_timer_stop(button_state->timer);
-
-    retval = tr181_button_update_status(button_object,
-                                        tr181_button_state_to_string(TR181_BUTTON_STATE_IDLE));
     amxc_var_set(int32_t, ret, retval);
-
-exit:
     return retval;
 }

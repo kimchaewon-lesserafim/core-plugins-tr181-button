@@ -3,67 +3,70 @@
      * Buttons consists of button configurations.
      * @version 1.0
      */
-    object Buttons {
+    %persistent object Buttons {
         /**
          * List of buttons.
          * @version 1.0
          */
-        %read-only object Button[] {
+        %persistent %read-only object Button[] {
             counted with ButtonNumberOfEntries;
 
             /**
              * Alias of a button.
              * @version 1.0
              */
-            %unique %key string Alias;
+            %persistent %unique %key string Alias {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * Name of button. Mapping to "label" parameter in DeviceTree
+             * @version 1.0
+             */
+            %persistent %read-only string Name;
 
             /**
              * Indicates the status of the button
-             * Enumeration of: Idle, Error, Pushed
-             * Idle: the button is not pushed or a release occurred after a press.
+             * Enumeration of: Released, Error, Pushed
+             * Released: the button is not pushed or a release occurred after a press.
              * Error: the button is not mapped to a real hardware button.
              * Pushed: the button is pressed.
              * @version 1.0
              */
-            %read-only string Status = "Idle" {
-                on action validate call check_enum
-                    ["Idle", "Error", "Pushed"];
+            %read-only string Status {
+                on action validate call check_enum ["Released", "Error", "Pushed"];
+                default "Released";
             }
 
             /**
-             * Linux device path of the button.
-             * TODO on prplOS there is no file descriptor, but /etc/rc.button scripts are used.
-             * On SOP there are two other ways (GPIO Subsystem (1 fd) and Legacy system (each button an fd))
+             * The location of the button as the user looks at the front of the device in its typical orientation (e.g., on-end, flat).
+             * Enumeration of:
+             * - Front
+             * - Back
+             * - Left
+             * - Right
+             * - Top
+             * - Bottom
              * @version 1.0
              */
-            %read-only %protected string Device = "";
+            %persistent %read-only string Location {
+                on action validate call check_enum ["Front", "Back", "Left","Right","Top","Bottom"];
+                default "Front";
+            }
 
             /**
-             * Minimum interval to push on the button.
-             * TODO What is the purpose of this field?
-             *      Do we need it?
-             * Default is 0.
+             * Specifies the input device path (defaulting to "/dev/input/event0") for reading hardware events.
              * @version 1.0
              */
-            %read-only uint32 MinInterval = 0;
+            %persistent %read-only %protected string Device {
+                default "/dev/input/event0";
+            }
 
             /**
-             * Maximum interval to push on the button.
-             * TODO What is the purpose of this field?
-             *      Do we need it?
-             * Default is 0.
-             * @version 1.0
+             * Simulate a button press event for this button.
+             * This has only effect after a Push or when the Status is Released.
              */
-            %read-only uint32 MaxInterval = 0;
-
-            /**
-             * Simulate a button event for this button for a given duration.
-             * If the duration is 0, the button stays in the Pushed state.
-             * For other durations, the button will switch back to Idle after the duration
-             * in ms. 
-             * If no duration is given, the default is 0.
-             */
-            int32 Push(%in uint32 duration);
+            int32 Push();
 
             /**
              * Simulate a button release event for this button.
@@ -72,37 +75,167 @@
             int32 Release();
 
             /**
-            * Custom event based on the button event that occurred. This event
-            * also contains the button name, the new state of this button
-            * and the duration of the event.
-            *
+            * List of events.
             * @version 1.0
             */
-            event "ButtonEvent" {
-                 /**
-                  * Name of the button which is triggered.
-                  * cfr. Buttons.Button.{i}.Alias
-                  * @version 1.0
-                  */
-                 string Alias;
-                 /**
-                  * The new Status of this button.
-                  * cfr. Buttons.Button.{i}.Status
-                  * @version 1.0
-                  */
-                 string NewState;
-                 /**
-                  * The duration that the button was in the state in ms.
-                  * @version 1.0
-                  */
-                 uint64 Duration;
-             }
+            %persistent object Event[] {
+                /**
+                * The number of entries in the Event table.
+                *
+                * @version 1.0
+                */
+                counted with EventNumberOfEntries;
+
+                /**
+                 * Alias of a Event.
+                 * @version 1.0
+                 */
+                %persistent %unique %key string Alias {
+                    on action validate call check_maximum_length 64;
+                }
+
+                /**
+                 * Enables or disables this Event instance.
+                 *
+                 * @version 1.0
+                 */
+                %persistent bool Enable;
+
+                /**
+                 * Name of event.
+                 * @version 1.0
+                 */
+                %persistent string Name;
+
+                /**
+                 * Indicates the type of the event
+                 * Enumeration of: Pressed, Released, Timeout
+                 * Pressed: emitted when button is pressed
+                 * Released: emitted when button may still be pressed
+                 * Timeout: emitted when button is released
+                 * @version 1.0
+                 */
+                %persistent string Type {
+                    on action validate call check_enum ["Pressed", "Released", "Timeout"];
+                    default "Pressed";
+                }
+
+                /**
+                 * Minimum interval to push on the button, in milliseconds.
+                 * This parameter can only be modified if the Type is Released.
+                 * @version 1.0
+                 */
+                %persistent uint32 Min = 0;
+
+                /**
+                 * Maximum interval to push on the button, in milliseconds.
+                 * This parameter can only be modified if the Type is Released.
+                 * @version 1.0
+                 */
+                %persistent uint32 Max = 0;
+
+                /**
+                 * Interval to held on the button, in milliseconds.
+                 * This parameter can only be modified if the Type is Timeout.
+                 * @version 1.0
+                 */
+                %persistent uint32 Timeout = 0;
+
+                /**
+                 * Comma-separated list (maximum number of characters 1024) of strings.
+                 * Each list item MUST be the Path Name of a row in the Buttons Actions table.
+                 * Indicates which action to trigger when the event is activated
+                 * @version 1.0
+                 */
+                %persistent csv_string ActionsReference;
+
+                /**
+                 * Custom event based on the button event that occurred.
+                 * This event also contains the name of event, the name of button and the duration of a button press.
+                 *
+                 * @version 1.0
+                 */
+                event "ButtonEvent" {
+                    /**
+                     * Name of the button containing the event
+                     * cfr. Buttons.Button.{i}.Name
+                     * @version 1.0
+                     */
+                    string Button;
+
+                    /**
+                     * Name of the event
+                     * cfr. Buttons.Button.{i}.Event.{i}.Name
+                     * @version 1.0
+                     */
+                    string Event;
+
+                    /**
+                    * The duration that the button was in the state in ms.
+                    * @version 1.0
+                    */
+                    uint32 Interval;
+                }
+            }
+        }
+
+        /**
+         * List of actions.
+         * @version 1.0
+         */
+        %persistent object Action[] {
+            counted with ActionNumberOfEntries;
+
+            /**
+             * Alias of a action.
+             * @version 1.0
+             */
+            %persistent %unique %key string Alias {
+                on action validate call check_maximum_length 64;
+            }
+
+            /**
+             * Name of Action
+             * @version 1.0
+             */
+            %persistent string Name;
+
+            /**
+             * Full object path, search path. This value supports following paths:
+             * - Object path : MUST end with a "."
+             * - Search path : Can contain expressions or wildcard to filter out instances. They can end with a parameter name, a "." or a "*"
+             * @version 1.0
+             */
+            %persistent string Object;
+
+            /**
+             * Method used to call action.
+             * Enumeration of: Set, Exec
+             * Set: Set parameter Value to a certain value
+             * Exec: Command invocation with parameter
+             * @version 1.0
+             */
+            %persistent string Method = "Set" {
+                on action validate call check_enum
+                    ["Set", "Exec"];
+            }
+
+            /**
+             * Action parameters configured. Formatted as a [JSONObject] A JSON Object as defined in [Section 4/RFC7159].
+             * @version 1.0
+             */
+            %persistent string Message;
         }
     }
 }
 
 %populate {
-    on event "dm:object-changed" call tr181_button_status_changed
-        filter 'path matches "Buttons\.Button\.[0-9]+\.$" && 
-                contains("parameters.Status")';
+    on event "dm:object-changed" call button_event_changed
+        filter 'path matches "Buttons\.Button\.[0-9]+\.Event\.[0-9]+\.$"';
+
+    on event "dm:instance-added" call button_event_added
+        filter 'path matches "Buttons\.Button\.[0-9]+\.Event\.$"';
+
+    on event "dm:instance-removed" call button_event_removed
+        filter 'path matches "Buttons\.Button\.[0-9]+\.Event\.$"';
 }

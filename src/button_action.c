@@ -52,35 +52,81 @@
 **
 ****************************************************************************/
 
-#if !defined(__DM_TR181_BUTTON_H__)
-#define __DM_TR181_BUTTON_H__
+#include "button.h"
+#include "dm_button.h"
 
-#ifdef __cplusplus
-extern "C"
-{
-#endif
+static void button_action_handle(action_method_t method_type, const char* action_object, const char* message) {
+    amxb_bus_ctx_t* ctx = NULL;
+    amxc_var_t json_message;
+    amxc_var_t* method = NULL;
+    amxc_var_t* args = NULL;
+    amxd_path_t path;
+    amxc_var_t paths;
 
-#include "tr181_button.h"
+    amxc_var_init(&json_message);
+    amxd_path_init(&path, action_object);
+    amxc_var_init(&paths);
 
-amxd_status_t _Push(amxd_object_t* button_object,
-                    amxd_function_t* func,
-                    amxc_var_t* args,
-                    amxc_var_t* ret);
+    ctx = amxb_be_who_has(action_object);
+    when_null_trace(ctx, exit, ERROR, "Can not get bus ctx for [%s]", action_object);
+    when_null_trace(message, exit, ERROR, "Invalid message");
 
-amxd_status_t _Release(amxd_object_t* button_object,
-                       amxd_function_t* func,
-                       amxc_var_t* args,
-                       amxc_var_t* ret);
+    amxc_var_set(jstring_t, &json_message, message);
+    amxc_var_cast(&json_message, AMXC_VAR_ID_HTABLE);
 
-int _tr181_button_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
-amxd_status_t tr181_button_update_status(amxd_object_t* object, const char* status);
+    if(method_type == BUTTON_ACTION_METHOD_SET) {
+        args = amxc_var_take_key(&json_message, "parameters");
+        when_null_trace(args, exit, ERROR, "Invalid parameters");
+    } else {
+        method = amxc_var_take_key(&json_message, "method");
+        args = amxc_var_take_key(&json_message, "args");
+        when_null_trace(method, exit, ERROR, "Invalid method");
+    }
 
-void tr181_button_emit_button_event(const char* button_alias,
-                                    const char* button_state,
-                                    uint64_t duration);
+    if(amxd_path_get_type(&path) == amxd_path_search) {
+        int rv = amxb_resolve(ctx, &path, &paths);
+        when_true_trace((rv != 0) || amxc_llist_is_empty(amxc_var_constcast(amxc_llist_t, &paths)), exit, ERROR, "No objects found");
+    } else {
+        amxc_var_set_type(&paths, AMXC_VAR_ID_LIST);
+        amxc_var_add(cstring_t, &paths, amxd_path_get(&path, AMXD_OBJECT_TERMINATE));
+    }
 
-#ifdef __cplusplus
+    amxc_var_for_each(object, &paths) {
+        const char* object_path = GET_CHAR(object, NULL);
+        if(method_type == BUTTON_ACTION_METHOD_SET) {
+            when_true_trace(amxb_set(ctx, object_path, args, NULL, 5), exit, ERROR, "Action trigger is Fail");
+        } else {
+            when_true_trace(amxb_call(ctx, object_path, GET_CHAR(method, NULL), args, NULL, 5), exit, ERROR, "Action trigger is Fail");
+        }
+    }
+
+exit:
+    if(method != NULL) {
+        amxc_var_delete(&method);
+    }
+    if(args != NULL) {
+        amxc_var_delete(&args);
+    }
+    amxc_var_clean(&json_message);
+    amxd_path_clean(&path);
+    amxc_var_clean(&paths);
+    return;
 }
-#endif
 
-#endif // __DM_TR181_BUTTON_H__
+void button_action_trigger(amxd_object_t* action_instance) {
+    amxc_var_t params;
+    amxc_var_init(&params);
+
+    when_null(action_instance, exit);
+    SAH_TRACEZ_INFO(ME, "Triger action [%s]", amxd_object_get_name(action_instance, AMXD_OBJECT_NAMED));
+    amxd_object_get_params(action_instance, &params, amxd_dm_access_protected);
+
+    if(strcmp("Set", GET_CHAR(&params, "Method")) == 0) {
+        button_action_handle(BUTTON_ACTION_METHOD_SET, GET_CHAR(&params, "Object"), GET_CHAR(&params, "Message"));
+    } else if(strcmp("Exec", GET_CHAR(&params, "Method")) == 0) {
+        button_action_handle(BUTTON_ACTION_METHOD_EXEC, GET_CHAR(&params, "Object"), GET_CHAR(&params, "Message"));
+    }
+
+exit:
+    amxc_var_clean(&params);
+}

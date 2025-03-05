@@ -1,0 +1,60 @@
+%define {
+    select Buttons {
+        int32 TestMethod(%in uint32 arg1,%in string arg2);
+        uint32 TestParameter = 0;
+    }
+}
+
+%populate {
+    object Buttons.Button {
+        instance add(0, "Reset") {
+            parameter Name = "reset";
+            parameter Device = "/dev/input/event0";
+        }
+    }
+
+    object Buttons.Action{
+        instance add(0, "TestPress") {
+            parameter Name = "test_press";
+            parameter Object = "Buttons.";
+            parameter Method = "Set";
+            parameter Message = "{\"parameters\":{\"TestParameter\":12345}}";
+        }
+        instance add(0, "TestRelease") {
+            parameter Name = "test_release";
+            parameter Object = "Buttons.";
+            parameter Method = "Set";
+            parameter Message = "{\"parameters\":{\"TestParameter\":55555}}";
+        }
+        instance add(0, "TestTimeout") {
+            parameter Name = "test_timeout";
+            parameter Object = "Buttons.";
+            parameter Method = "Exec";
+            parameter Message = "{\"method\":\"TestMethod\",\"args\":{\"arg1\":12345,\"arg2\":\"arg2_value\"}}";
+        }
+    }
+
+    object Buttons.Button.Reset.Event {
+        instance add(0, "Press") {
+            parameter Enable = true;
+            parameter Name = "reset_press";
+            parameter Type = "Pressed";
+            parameter ActionsReference = "Buttons.Action.TestPress";
+        }
+        instance add(0, "Release") {
+            parameter Enable = true;
+            parameter Name = "reset_release";
+            parameter Type = "Released";
+            parameter Min = 1000;
+            parameter Max = 5000;
+            parameter ActionsReference = "Buttons.Action.TestRelease";
+        }
+        instance add(0, "Timeout") {
+            parameter Enable = true;
+            parameter Name = "reset_timeout";
+            parameter Type = "Timeout";
+            parameter Timeout = 5000;
+            parameter ActionsReference = "Buttons.Action.TestTimeout";
+        }
+    }
+}
