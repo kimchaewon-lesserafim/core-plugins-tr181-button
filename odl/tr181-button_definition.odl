@@ -55,9 +55,7 @@
             }
 
             /**
-             * Linux device path of the button.
-             * TODO on prplOS there is no file descriptor, but /etc/rc.button scripts are used.
-             * On SOP there are two other ways (GPIO Subsystem (1 fd) and Legacy system (each button an fd))
+             * Specifies the input device path (defaulting to "/dev/input/event0") for reading hardware events.
              * @version 1.0
              */
             %persistent %read-only %protected string Device {
