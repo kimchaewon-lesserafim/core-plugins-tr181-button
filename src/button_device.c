@@ -127,8 +127,8 @@ void button_read_handler(int fd, UNUSED void* priv) {
     bytes_read = read(fd, &event, sizeof(event));
     if(bytes_read == sizeof(event)) {
         if(event.type == EV_KEY) {
-            SAH_TRACEZ_INFO(ME, "Receice Button Event: type:%d code:%d value:%d", event.type, event.code, event.value);
-            SAH_TRACEZ_INFO(ME, "Receice Button Event: %lld seconds %ld microseconds", event.time.tv_sec, event.time.tv_usec);
+            SAH_TRACEZ_INFO(ME, "Received Button Event: type:%d code:%d value:%d", event.type, event.code, event.value);
+            SAH_TRACEZ_INFO(ME, "Received Button Event: %lld seconds %ld microseconds", event.time.tv_sec, event.time.tv_usec);
             if(event.value == 0) {
                 status = BUTTON_RELEASED;
             } else {
