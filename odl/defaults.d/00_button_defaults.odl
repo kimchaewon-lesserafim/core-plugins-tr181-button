@@ -23,23 +23,17 @@
             parameter Method = "Exec";
             parameter Message = "{\"method\":\"FactoryReset\"}";
         }
-        instance add(0, "WLAN1WPSPBC") {
+        instance add(0, "INITIATE_AP_WPS_PBC") {
             parameter Name = "initiate_wps_pbc";
-            parameter Object = "Device.WiFi.AccessPoint.1.WPS";
+            parameter Object = "WiFi.AccessPoint.[WPS.Enable==1].WPS";
             parameter Method = "Exec";
             parameter Message = "{\"method\":\"InitiateWPSPBC\"}";
         }
-        instance add(0, "WLAN2WPSPBC") {
+        instance add(0, "INITIATE_EP_WPS_PBC") {
             parameter Name = "initiate_wps_pbc";
-            parameter Object = "Device.WiFi.AccessPoint.2.WPS";
+            parameter Object = "Device.WiFi.EndPoint.[WPS.Enable==1].WPS";
             parameter Method = "Exec";
-            parameter Message = "{\"method\":\"InitiateWPSPBC\"}";
-        }
-        instance add(0, "WLAN3WPSPBC") {
-            parameter Name = "initiate_wps_pbc";
-            parameter Object = "Device.WiFi.AccessPoint.3.WPS";
-            parameter Method = "Exec";
-            parameter Message = "{\"method\":\"InitiateWPSPBC\"}";
+            parameter Message = "{\"method\":\"pushButton\"}";
         }
     }
 
@@ -74,12 +68,21 @@
             parameter Type = "Pressed";
             parameter ActionsReference = "";
         }
-        instance add(0, "Timeout") {
+        instance add(0, "Release") {
             parameter Enable = true;
-            parameter Name = "wps_timeout";
-            parameter Type = "Timeout";
-            parameter Timeout = 500;
-            parameter ActionsReference = "Buttons.Action.WLAN1WPSPBC, Buttons.Action.WLAN2WPSPBC, Buttons.Action.WLAN3WPSPBC";
+            parameter Name = "wps_release";
+            parameter Type = "Released";
+            parameter Min = 0;
+            parameter Max = 3000;
+            parameter ActionsReference = "Buttons.Action.INITIATE_AP_WPS_PBC";
+        }
+	instance add(0, "Release") {
+            parameter Enable = true;
+            parameter Name = "wps_release";
+            parameter Type = "Released";
+            parameter Min = 3001;
+            parameter Max = 10000;
+            parameter ActionsReference = "Buttons.Action.INITIATE_EP_WPS_PBC";
         }
     }
 }
