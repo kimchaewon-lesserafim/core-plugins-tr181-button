@@ -68,6 +68,7 @@
     // main files
     definition_file = "${name}_definition.odl";
     button_dts_gpio_keys_path = "/sys/firmware/devicetree/base/gpio-keys";
+    button_dts_gpio_keys_secondary_path = "/sys/firmware/devicetree/base/soc@0/gpio_keys";
 
     odl = {
         dm-load = true,

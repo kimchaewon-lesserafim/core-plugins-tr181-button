@@ -26,6 +26,12 @@
             %persistent %read-only string Name;
 
             /**
+             * Name of button. Mapping to "label" parameter in DeviceTree
+             * @version 1.0
+             */
+            %persistent %read-only string SecondaryName;
+
+            /**
              * Indicates the status of the button
              * Enumeration of: Released, Error, Pushed
              * Released: the button is not pushed or a release occurred after a press.

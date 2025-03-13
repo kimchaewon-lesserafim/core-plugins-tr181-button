@@ -60,9 +60,13 @@ static void button_action_handle(action_method_t method_type, const char* action
     amxc_var_t json_message;
     amxc_var_t* method = NULL;
     amxc_var_t* args = NULL;
+    // amxd_dm_t* dm = amxrt_get_dm();
 
     amxc_var_init(&json_message);
-
+    // amxd_object_t* obj = amxd_dm_find_findf(dm, action_object);
+    // index = amxd_object_get_index(obj)
+    // bla bla 
+    // action_object = object + get_index + bla bla 
     ctx = amxb_be_who_has(action_object);
     when_null_trace(ctx, exit, ERROR, "Can not get bus ctx for [%s]", action_object);
     when_null_trace(message, exit, ERROR, "Invalid message");

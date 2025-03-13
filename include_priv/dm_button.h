@@ -81,7 +81,7 @@ amxd_dm_t* button_get_dm(void);
 amxo_parser_t* button_get_parser(void);
 amxc_var_t* button_get_config(void);
 amxd_object_t* button_get_object(const char* path);
-const char* button_get_gpio_keys_path(void);
+const char* button_get_gpio_keys_path(const char* path);
 // event handlers
 void _button_app_start(const char* const sig_name,
                        const amxc_var_t* const data,

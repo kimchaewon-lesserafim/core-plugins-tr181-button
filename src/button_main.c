@@ -84,8 +84,8 @@ exit:
     return object;
 }
 
-const char* button_get_gpio_keys_path(void) {
-    amxc_var_t* setting = amxo_parser_get_config(button_get_parser(), "button_dts_gpio_keys_path");
+const char* button_get_gpio_keys_path(const char* path) {
+    amxc_var_t* setting = amxo_parser_get_config(button_get_parser(), path);
     return amxc_var_constcast(cstring_t, setting);
 }
 

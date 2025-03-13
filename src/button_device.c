@@ -198,10 +198,17 @@ static unsigned short get_button_key_code(const char* button_name) {
     unsigned char buffer[4];
 
     amxc_string_init(&path, 0);
-    amxc_string_setf(&path, "%s/%s/%s", button_get_gpio_keys_path(), button_name, "linux,code");
+    amxc_string_setf(&path, "%s/%s/%s", button_get_gpio_keys_path("button_dts_gpio_keys_path"), button_name, "linux,code");
     path_str = amxc_string_get(&path, 0);
 
     p_file = fopen(path_str, "rb");
+    if(p_file == NULL) {
+        SAH_TRACEZ_ERROR(ME, "Failed to open [%s], falling back to secondary path.", path_str);
+        amxc_string_setf(&path, "%s/%s/%s", button_get_gpio_keys_path("button_dts_gpio_keys_secondary_path"), button_name, "linux,code");
+        path_str = amxc_string_get(&path, 0);
+        p_file = fopen(path_str, "rb");
+    }
+
     if(p_file != NULL) {
         size_t bytesRead = fread(buffer, sizeof(unsigned char), 4, p_file);
         fclose(p_file);
@@ -210,7 +217,7 @@ static unsigned short get_button_key_code(const char* button_name) {
             SAH_TRACEZ_INFO(ME, "Button device [%s] key code is [%d]", button_name, key_code);
         }
     } else {
-        SAH_TRACEZ_ERROR(ME, "Failed to open [%s]", path_str);
+        SAH_TRACEZ_ERROR(ME, "Failed to open [%s] secondary path as well.", path_str);
     }
 
     amxc_string_clean(&path);
@@ -294,8 +301,14 @@ int button_device_init(amxd_object_t* button_instance) {
     when_null(button_name, exit);
     priv_data->key_code = get_button_key_code(button_name);
     if(priv_data->key_code == 0) {
-        SAH_TRACEZ_ERROR(ME, "Failed to get key code for button [%s]", button_name);
-        button_set_status(button_instance, BUTTON_ERROR);
+        SAH_TRACEZ_ERROR(ME, "Failed to get key code for button [%s], falling back to other name.", button_name);
+        /* WORKAROUND */
+        button_name = GET_CHAR(amxd_object_get_param_value(button_instance, "SecondaryName"), NULL);
+        when_null(button_name, exit);
+        priv_data->key_code = get_button_key_code(button_name);
+        if(priv_data->key_code == 0) {
+            button_set_status(button_instance, BUTTON_ERROR);
+        }
     }
 
     button_device = GET_CHAR(amxd_object_get_param_value(button_instance, "Device"), NULL);
