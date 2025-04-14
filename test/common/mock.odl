@@ -1,0 +1,13 @@
+%config {  
+    %global button_dts_gpio_keys_path = "../common/mock_buttons";
+    import-dirs = [
+        "/usr/lib/amx/modules/",
+        "."
+    ];
+    include-dirs = [
+        "../../odl/",
+        "."
+    ];
+}
+
+include "tr181-button_definition.odl";

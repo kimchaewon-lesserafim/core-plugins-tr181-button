@@ -60,7 +60,16 @@ extern "C"
 {
 #endif
 
-#include <stdint.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <errno.h>
+#include <dirent.h>
+
+#include <linux/input.h>
+#include <linux/input-event-codes.h>
 
 #include <amxc/amxc.h>
 #include <amxc/amxc_macros.h>
@@ -69,33 +78,69 @@ extern "C"
 #include <amxd/amxd_object.h>
 #include <amxd/amxd_transaction.h>
 #include <amxd/amxd_object_event.h>
+#include <amxd/amxd_path.h>
 #include <amxo/amxo.h>
+#include <amxm/amxm.h>
 
-#define ME "tr181button"
+#include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
-/* states */
-#define BUTTON_STATE_TABLE \
-    X(TR181_BUTTON_STATE_IDLE, "Idle") \
-    X(TR181_BUTTON_STATE_PUSHED, "Pushed") \
-    X(TR181_BUTTON_STATE_ERROR, "Error")
+#define ME "button"
 
-#define X(a, ...) a,
+#define BUTTON_TR181_PATH "Buttons.Button"
+
 typedef enum {
-    BUTTON_STATE_TABLE
-} tr181_button_state_t;
-#undef X
+    BUTTON_RELEASED,
+    BUTTON_PUSHED,
+    BUTTON_ERROR,
+} button_status_t;
 
-typedef struct _button_state {
-    amxc_ts_t* previous_time;
+typedef enum {
+    BUTTON_EVENT_TYPE_PRESSED,
+    BUTTON_EVENT_TYPE_RELEASED,
+    BUTTON_EVENT_TYPE_TIMEOUT,
+} event_type_t;
+
+typedef enum {
+    BUTTON_ACTION_METHOD_SET,
+    BUTTON_ACTION_METHOD_EXEC,
+} action_method_t;
+
+typedef struct {
+    amxc_llist_t* llist_event;
+    unsigned short key_code;
+    button_status_t status;
+} button_instance_t;
+
+typedef struct {
+    uint32_t index;
+    bool enabled;
+    uint32_t min;
+    uint32_t max;
+    uint32_t timeout;
+    event_type_t type;
+    char* obj_path;
+    amxc_llist_it_t ll_it;
     amxp_timer_t* timer;
-} button_state_t;
+    amxc_ts_t ts_pushed;
+} button_event_t;
 
-amxd_dm_t* PRIVATE tr181_button_get_dm(void);
-const char* tr181_button_state_to_string(tr181_button_state_t state);
-void tr181_button_timer_release(amxp_timer_t* const timer, void* data);
-void _tr181_button_status_changed(const char* const event_name,
-                                  const amxc_var_t* const event_data,
-                                  void* const priv);
+// Button event timeout timer callbacks
+void button_event_timeout_trigger(amxp_timer_t* timer, void* priv);
+// Initialisation
+void button_event_init(button_event_t* event_info, amxd_object_t* event_instance);
+int button_device_init(amxd_object_t* button_instance);
+int button_init_all(void);
+// Cleaning used memory
+void button_event_clean(amxc_llist_it_t* it);
+int button_device_clean(amxd_object_t* button_instance);
+int button_deinit_all(void);
+// Button utility functions
+void button_set_status(amxd_object_t* button_instance, button_status_t status);
+void button_read_handler(int fd, UNUSED void* priv);
+int button_input_event(amxd_object_t* button_instance, button_status_t status, amxc_ts_t ts);
+void button_event_trigger(button_event_t* event_info, button_status_t status, amxc_ts_t ts);
+void button_action_trigger(amxd_object_t* action_instance);
 
 #ifdef __cplusplus
 }

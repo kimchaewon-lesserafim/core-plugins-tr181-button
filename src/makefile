@@ -2,7 +2,7 @@ include ../makefile.inc
 
 # build destination directories
 OUTPUTDIR = ../output/$(MACHINE)
-OBJDIR = $(OUTPUTDIR)/object
+OBJDIR = $(OUTPUTDIR)
 
 # TARGETS
 TARGET_SO = $(OBJDIR)/$(COMPONENT).so
@@ -26,7 +26,7 @@ CFLAGS += -Werror -Wall -Wextra \
           -Wmissing-declarations -Wno-attributes \
           -Wno-format-nonliteral \
           -fPIC -g3 $(addprefix -I ,$(INCDIRS)) \
-          -DSAHTRACES_ENABLED
+          -DSAHTRACES_ENABLED -DSAHTRACES_LEVEL=500
 
 
 ifeq ($(CC_NAME),g++)
@@ -36,7 +36,7 @@ else
 endif
 
 LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC \
-           -lamxc -lamxp -lamxd -lamxo -lsahtrace
+           -lamxb -lamxc -lamxp -lamxd -lamxo -lamxm -lamxj -lsahtrace
 
 # targets
 all: $(TARGET_SO)

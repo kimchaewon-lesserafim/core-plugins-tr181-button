@@ -52,18 +52,61 @@
 **
 ****************************************************************************/
 
-#include <setjmp.h>
-#include <stdarg.h>
-#include <stddef.h>
-#include <cmocka.h>
+#if !defined(__DM_TR181_BUTTON_H__)
+#define __DM_TR181_BUTTON_H__
 
-#include "test_state.h"
+#ifdef __cplusplus
+extern "C"
+{
+#endif
 
-int main(void) {
-    const struct CMUnitTest tests[] = {
-        cmocka_unit_test(test_tr181_button_can_call_push_duration),
-        cmocka_unit_test(test_tr181_button_can_call_push_release),
-        cmocka_unit_test(test_tr181_button_cannot_call_invalid_button),
-    };
-    return cmocka_run_group_tests(tests, test_tr181_button_setup, test_tr181_button_teardown);
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+
+#include <amxc/amxc.h>
+#include <amxc/amxc_macros.h>
+#include <amxp/amxp.h>
+#include <amxd/amxd_dm.h>
+#include <amxd/amxd_object.h>
+#include <amxo/amxo.h>
+
+#include <debug/sahtrace.h>
+
+// entry point function
+int _button_main(int reason, amxd_dm_t* dm, amxo_parser_t* parser);
+// misc datamodel utility functions
+amxd_dm_t* button_get_dm(void);
+amxo_parser_t* button_get_parser(void);
+amxc_var_t* button_get_config(void);
+amxd_object_t* button_get_object(const char* path);
+const char* button_get_gpio_keys_path(void);
+// event handlers
+void _button_app_start(const char* const sig_name,
+                       const amxc_var_t* const data,
+                       void* const priv);
+void _button_event_changed(const char* const event_name,
+                           const amxc_var_t* const event_data,
+                           void* const priv);
+void _button_event_added(const char* const event_name,
+                         const amxc_var_t* const event_data,
+                         void* const priv);
+void _button_event_removed(const char* const event_name,
+                           const amxc_var_t* const event_data,
+                           void* const priv);
+// method handlers
+amxd_status_t _Push(amxd_object_t* button_object,
+                    amxd_function_t* func,
+                    amxc_var_t* args,
+                    amxc_var_t* ret);
+
+amxd_status_t _Release(amxd_object_t* button_object,
+                       amxd_function_t* func,
+                       amxc_var_t* args,
+                       amxc_var_t* ret);
+#ifdef __cplusplus
 }
+#endif
+
+#endif // __DM_TR181_BUTTON_H__

@@ -1,0 +1,16 @@
+%populate {
+    object Buttons.Button {
+        instance add(0, "Reset") {
+            parameter Name = "reset";
+            parameter Device = "../common/mock_buttons/input/event0";
+        }
+        instance add(0, "Test1") {
+            parameter Name = "test1";
+            parameter Device = "../common/mock_buttons/input/event0";
+        }
+        instance add(0, "Test2") {
+            parameter Name = "test2";
+            parameter Device = "/dev/input/event0";
+        }
+    }
+}

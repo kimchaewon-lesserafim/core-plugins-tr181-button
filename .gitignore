@@ -1,2 +1,4 @@
 output/*
 **/run_test
+odl/tr181-button_caps.odl
+.vscode
