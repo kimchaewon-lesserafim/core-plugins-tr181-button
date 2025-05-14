@@ -45,4 +45,5 @@ DOCDIR ?= $(PREFIX)share/doc/tr181-button
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options
-CONFIG_SAH_AMX_TR181_BUTTON_ORDER ?= 42
+CONFIG_SAH_AMX_TR181_BUTTON_START_ORDER ?= 42
+CONFIG_SAH_AMX_TR181_BUTTON_STOP_ORDER ?= 58
