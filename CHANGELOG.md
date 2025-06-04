@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.3.0 - 2025-06-04(06:43:17 +0000)
+
+### Other
+
+- [AppAmor][tr181-button] AppAmor profile should be created for tr181-button
+
 ## Release v0.2.1 - 2025-05-23(16:19:52 +0000)
 
 ### Other
