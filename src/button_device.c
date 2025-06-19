@@ -232,18 +232,20 @@ static unsigned short process_get_gpio_keys(const char* base_dir, const char* bu
                 fseek(p_label_file, 0, SEEK_SET);
                 label = (char*) malloc(length + 1);
                 if(label != NULL) {
-                    fread(label, 1, length, p_label_file);
-                    label[length] = '\0';
-                    if(strcmp(label, button_name) == 0) {
-                        amxc_string_setf(&code_path, "%s/%s", path_str, "linux,code");
-                        code_path_str = amxc_string_get(&code_path, 0);
-                        p_code_file = fopen(code_path_str, "rb");
-                        if(p_code_file != NULL) {
-                            size_t bytesRead = fread(code, sizeof(unsigned char), 4, p_code_file);
-                            fclose(p_code_file);
-                            if(bytesRead == 4) {
-                                key_code = (code[2] << 8) | code[3];
-                                SAH_TRACEZ_INFO(ME, "Button device [%s] key code is [%d]", button_name, key_code);
+                    size_t bytesRead = fread(label, 1, length, p_label_file);
+                    if(bytesRead == (size_t) length) {
+                        label[length] = '\0';
+                        if(strcmp(label, button_name) == 0) {
+                            amxc_string_setf(&code_path, "%s/%s", path_str, "linux,code");
+                            code_path_str = amxc_string_get(&code_path, 0);
+                            p_code_file = fopen(code_path_str, "rb");
+                            if(p_code_file != NULL) {
+                                bytesRead = fread(code, sizeof(unsigned char), 4, p_code_file);
+                                fclose(p_code_file);
+                                if(bytesRead == 4) {
+                                    key_code = (code[2] << 8) | code[3];
+                                    SAH_TRACEZ_INFO(ME, "Button device [%s] key code is [%d]", button_name, key_code);
+                                }
                             }
                         }
                     }
