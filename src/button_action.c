@@ -71,7 +71,7 @@ static void button_action_handle(action_method_t method_type, const char* action
     when_null_trace(ctx, exit, ERROR, "Can not get bus ctx for [%s]", action_object);
     when_null_trace(message, exit, ERROR, "Invalid message");
 
-    amxc_var_set(jstring_t, &json_message, message);
+    when_failed_trace(amxc_var_set(jstring_t, &json_message, message), exit, ERROR, "Could not transform string to json var [%s]", message);
     amxc_var_cast(&json_message, AMXC_VAR_ID_HTABLE);
 
     if(method_type == BUTTON_ACTION_METHOD_SET) {
