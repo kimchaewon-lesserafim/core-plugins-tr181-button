@@ -166,7 +166,7 @@ static void button_event_loop_remove_fd(const char* device) {
            (connection->reader == button_read_handler) && connection->uri &&
            (strncmp(connection->uri, device, strlen(device)) == 0)) {
             close(connection->fd);
-            when_failed_trace(amxp_connection_remove(connection->fd), exit, ERROR, "Failed to remove fd [%d] from event loop", device);
+            when_failed_trace(amxp_connection_remove(connection->fd), exit, ERROR, "Failed to remove fd [%s] from event loop", device);
         }
     }
 exit:
@@ -229,6 +229,11 @@ static unsigned short process_get_gpio_keys(const char* base_dir, const char* bu
             if(p_label_file != NULL) {
                 fseek(p_label_file, 0, SEEK_END);
                 length = ftell(p_label_file);
+                if(length < 0) {
+                    SAH_TRACEZ_ERROR(ME, "Failed to get length of label file [%s]", label_path_str);
+                    fclose(p_label_file);
+                    continue;
+                }
                 fseek(p_label_file, 0, SEEK_SET);
                 label = (char*) malloc(length + 1);
                 if(label != NULL) {
@@ -250,7 +255,6 @@ static unsigned short process_get_gpio_keys(const char* base_dir, const char* bu
                         }
                     }
                     free(label);
-                    label = NULL;
                 }
                 fclose(p_label_file);
             }
@@ -324,9 +328,15 @@ static void button_event_loop_add_fd(const char* device, amxd_object_t* button_i
     }
 
     fd = open(device, O_RDONLY);
-    when_true_trace((fd <= 0) || (amxp_connection_get(fd) != NULL), exit, ERROR, "[%s] Invalid fd [%d]", device, fd);
-    when_failed_trace(amxp_connection_add(fd, button_read_handler, device, AMXP_CONNECTION_LISTEN, NULL), exit, ERROR, "Failed to add fd [%d] to event loop", fd)
+    when_true_trace((fd <= 0) || (amxp_connection_get(fd) != NULL), cleanup_fd, ERROR, "[%s] Invalid fd [%d]", device, fd);
+    when_failed_trace(amxp_connection_add(fd, button_read_handler, device, AMXP_CONNECTION_LISTEN, NULL), cleanup_fd, ERROR, "Failed to add fd [%d] to event loop", fd)
     SAH_TRACEZ_INFO(ME, "Button [%s] add fd [%s] to event loop", amxd_object_get_name(button_instance, AMXD_OBJECT_NAMED), device);
+    goto exit;
+
+cleanup_fd:
+    if(fd > 0) {
+        close(fd);
+    }
 
 exit:
     return;
@@ -352,7 +362,10 @@ static int init_button_events(amxd_object_t* button_instance) {
         when_null(event_info, exit);
         button_event_init(event_info, event_instance);
         if(amxc_llist_append(priv_data->llist_event, &event_info->ll_it)) {
-            button_event_clean(&event_info->ll_it);
+            amxp_timer_delete(&event_info->timer);
+            free(event_info->obj_path);
+            free(event_info);
+            event_info = NULL;
             goto exit;
         }
     }

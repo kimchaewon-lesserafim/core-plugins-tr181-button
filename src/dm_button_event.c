@@ -118,7 +118,10 @@ void _button_event_added(UNUSED const char* const event_name,
         event_info = (button_event_t*) calloc(1, sizeof(button_event_t));
         button_event_init(event_info, event_instance);
         if(amxc_llist_append(priv_data->llist_event, &event_info->ll_it)) {
-            button_event_clean(&event_info->ll_it);
+            amxp_timer_delete(&event_info->timer);
+            free(event_info->obj_path);
+            free(event_info);
+            event_info = NULL;
         }
     }
 }
