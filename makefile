@@ -38,8 +38,6 @@ install: all
 	ln -sfr $(DEST)/usr/bin/amxrt $(DEST)$(BINDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so $(DEST)/usr/lib/amx/$(COMPONENT)/$(COMPONENT).so
 	$(INSTALL) -D -p -m 0755 scripts/$(COMPONENT).sh $(DEST)$(INITDIR)/$(COMPONENT)
-	sed -i "s/START=START_ORDER/START=40/" $(DEST)$(INITDIR)/$(COMPONENT)
-	sed -i "s/STOP=STOP_ORDER/STOP=60/" $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -D -p -m 0644 odl/tr181-button.odl $(PKGDIR)/etc/amx/$(COMPONENT)/tr181-button.odl
@@ -56,7 +54,6 @@ package: all
 	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
 	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
 	make -C packages
-
 
 changelog:
 	$(call create_changelog)
